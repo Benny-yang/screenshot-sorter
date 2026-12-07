@@ -45,7 +45,6 @@
   .card:hover { transform:translateY(-3px); box-shadow:0 12px 24px rgba(80,60,40,.12); }
   .card.is-leaving { opacity:0; transform:scale(.96); }
   .discard { position:absolute; bottom:12px; right:12px; border:1px solid rgba(178,58,46,.35); border-radius:999px; padding:4px 11px; font-size:12px; font-family:inherit; cursor:pointer; background:rgba(255,253,248,.92); color:var(--trash); box-shadow:0 1px 3px rgba(43,38,34,.12); transition:background .15s, color .15s; }
-  .discard.at-top { top:10px; bottom:auto; }
   .discard:hover { background:var(--trash); border-color:var(--trash); color:#fff; }
   .discard.restore { color:var(--restore); border-color:rgba(79,107,74,.4); }
   .discard.restore:hover { background:var(--restore); border-color:var(--restore); color:#fff; }
@@ -239,9 +238,7 @@
 
   function buildCard(item) {
     const card = element("article", "card");
-    // Two identical buttons so the nearest one is always in reach on tall cards.
-    card.appendChild(discardButton(item, card, "at-top"));
-    card.appendChild(discardButton(item, card, "at-bottom"));
+    card.appendChild(discardButton(item, card));
     card.appendChild(thumbnailButton(item, "thumb-button"));
 
     const body = element("div", "body");
@@ -290,23 +287,22 @@
     updateDiscardCount();
   }
 
-  function discardButton(item, card, positionClass) {
+  function discardButton(item, card) {
     const isDiscarded = discardedHashes.has(item.hash);
-    const classes = "discard " + positionClass + (isDiscarded ? " restore" : "");
+    const classes = "discard" + (isDiscarded ? " restore" : "");
     const button = element("button", classes, isDiscarded ? "復原" : "刪除");
     button.type = "button";
     button.disabled = !isServed;
     button.title = isDiscarded ? "放回預覽，刪不刪改回照勾選規則" : "從預覽移除，之後搬移時會搬到待刪除";
     button.addEventListener("click", function () {
-      const siblings = card.querySelectorAll(".discard");
-      siblings.forEach(function (other) { other.disabled = true; });
+      button.disabled = true;
       saveDiscard(item, !isDiscarded).then(function () {
         removeCardFromView(card);
         if (!isDiscarded) {
           showToast("已刪除", { label: "復原", run: function () { saveDiscard(item, false).then(render); } });
         }
       }).catch(function (error) {
-        siblings.forEach(function (other) { other.disabled = false; });
+        button.disabled = false;
         alert("儲存失敗：" + error.message);
       });
     });
