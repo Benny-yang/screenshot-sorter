@@ -9,6 +9,9 @@ from sorter.categories import CATEGORY_BY_CODE
 
 logger = logging.getLogger(__name__)
 
+# Keys written by older versions (the automatic delete verdict was removed); ignored when read.
+_RETIRED_KEYS = ("is_deletable", "delete_reason")
+
 
 @dataclass(frozen=True)
 class SortedRecord:
@@ -20,8 +23,6 @@ class SortedRecord:
     fields: dict[str, str]
     is_confident: bool
     error: str
-    is_deletable: bool = False
-    delete_reason: str = ""
 
 
 class ResultStore:
@@ -54,7 +55,10 @@ class ResultStore:
         if not line.strip():
             return None
         try:
-            record = SortedRecord(**json.loads(line))
+            values = json.loads(line)
+            for key in _RETIRED_KEYS:
+                values.pop(key, None)
+            record = SortedRecord(**values)
         except (json.JSONDecodeError, TypeError) as error:
             # A run killed mid-write leaves a partial last line; that image is simply redone.
             logger.warning("略過 %s 第 %d 行（無法解析：%s）", self._path, line_number, error)

@@ -46,10 +46,7 @@ CATEGORIES: tuple[Category, ...] = (
 
 CATEGORY_BY_CODE: dict[str, Category] = {category.code: category for category in CATEGORIES}
 FALLBACK_CATEGORY_CODE = "other"
-# Categories with a concrete name: each gets a name list in the report. Once the name is in
-# the list the screenshot itself has done its job and can be deleted.
-NAMED_CATEGORY_CODES = ("book", "video", "music", "restaurant", "place", "shopping")
-RESPONSE_KEYS = ("category", "fields", "is_confident", "is_deletable", "delete_reason")
+RESPONSE_KEYS = ("category", "fields", "is_confident")
 
 
 def normalise_name(name: str) -> str:
@@ -74,8 +71,6 @@ def _category_schema(category: Category) -> dict:
                 "required": field_keys,
             },
             "is_confident": {"type": "boolean"},
-            "is_deletable": {"type": "boolean"},
-            "delete_reason": {"type": "string"},
         },
         "required": list(RESPONSE_KEYS),
     }
@@ -96,20 +91,6 @@ def build_prompt(captured_on: date, today: date) -> str:
         "3. 店名、書名、歌名、商品名等專有名稱照截圖上的寫法抄寫。\n"
         "4. summary 與 description 用繁體中文，只寫一句話。\n"
         "5. 如果分類或主要名稱看不清楚、只是推測，is_confident 填 false。\n\n"
-        "可刪除規則（is_deletable）：寧可多標，使用者會再確認。\n"
-        "- 填 true：\n"
-        "  a. 不知所云：看不出為什麼要截圖、沒有可用資訊（心理測驗、活動或宣傳頁、App 介紹頁、"
-        "只截到網頁開頭）；\n"
-        "  b. 誤觸或沒有內容（桌面、鎖定畫面、全黑全白、載入中、只有鍵盤）；\n"
-        "  c. 過期的一次性資訊（驗證碼、取貨碼、物流進度、付款或轉帳成功、天氣、導航）；\n"
-        "  d. 系統畫面（設定、電量、錯誤訊息、更新通知）；\n"
-        "  e. 對話紀錄（工作群組、私人聊天、Email 往來），除非裡面推薦了特定的書、店、歌、影劇、商品或地點；\n"
-        "  f. 社群留言、網友討論、吵架或八卦；\n"
-        "  g. 梗圖、迷因、搞笑圖、笑話或娛樂性貼文（看完笑一笑就沒用了）；\n"
-        "  h. 時事新聞、股價、盤勢或投資分析，依截圖日期都已過時。\n"
-        "- 填 false：有長期價值的知識、教學或食譜。書、店、歌、影劇、商品與地點會另外記到清單，"
-        "由程式決定是否可刪除。\n"
-        "- delete_reason：is_deletable 為 true 時用一句話說明理由，否則填空字串。\n"
         "只回傳 JSON。"
     )
 

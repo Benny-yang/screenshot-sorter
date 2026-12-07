@@ -1,8 +1,7 @@
-"""Local web server: serves the report and saves which list entries the user keeps."""
+"""Local web server: serves the report and saves which screenshots the user deleted."""
 
 import json
 import mimetypes
-from dataclasses import asdict
 from functools import partial
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -11,9 +10,6 @@ from pathlib import Path
 from sorter.result_store import ResultStore
 from sorter.selection_store import DATABASE_FILE_NAME, InvalidSelection, SelectionStore
 
-SELECTIONS_PATH = "/api/selections"
-DELETIONS_PATH = "/api/deletions"
-LIST_EXCLUSIONS_PATH = "/api/list-exclusions"
 DISCARDS_PATH = "/api/discards"
 ORIGINAL_PREFIX = "/original/"
 MAX_BODY_BYTES = 10_000
@@ -26,13 +22,7 @@ class ReportRequestHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, **kwargs)
 
     def do_GET(self):
-        if self.path == SELECTIONS_PATH:
-            self._send_json(HTTPStatus.OK, [asdict(s) for s in self._selection_store.list_all()])
-        elif self.path == DELETIONS_PATH:
-            self._send_json(HTTPStatus.OK, self._selection_store.deletion_choices())
-        elif self.path == LIST_EXCLUSIONS_PATH:
-            self._send_json(HTTPStatus.OK, sorted(self._selection_store.list_exclusions()))
-        elif self.path == DISCARDS_PATH:
+        if self.path == DISCARDS_PATH:
             self._send_json(HTTPStatus.OK, sorted(self._selection_store.discards()))
         elif self.path.startswith(ORIGINAL_PREFIX):
             self._send_original(self.path.removeprefix(ORIGINAL_PREFIX))
@@ -41,9 +31,6 @@ class ReportRequestHandler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         routes = {
-            SELECTIONS_PATH: self._save_selection,
-            DELETIONS_PATH: self._save_deletion_choice,
-            LIST_EXCLUSIONS_PATH: self._save_list_exclusion,
             DISCARDS_PATH: self._save_discard,
         }
         save = routes.get(self.path)
@@ -57,34 +44,12 @@ class ReportRequestHandler(SimpleHTTPRequestHandler):
             return
         self._send_json(HTTPStatus.OK, response)
 
-    def _save_selection(self, payload: dict) -> dict:
-        selection = self._selection_store.set_selected(
-            payload.get("category"), payload.get("name"), payload.get("selected") is True
-        )
-        return asdict(selection)
-
-    def _save_deletion_choice(self, payload: dict) -> dict:
-        content_hash = payload.get("hash")
-        if self._find_record(content_hash) is None:
-            raise InvalidSelection("找不到這張截圖")
-        self._selection_store.set_deletion_choice(content_hash, payload.get("deletable"))
-        return {"hash": content_hash, "deletable": payload.get("deletable")}
-
     def _save_discard(self, payload: dict) -> dict:
         content_hash = payload.get("hash")
         if self._find_record(content_hash) is None:
             raise InvalidSelection("找不到這張截圖")
         self._selection_store.set_discarded(content_hash, payload.get("discarded"))
         return {"hash": content_hash, "discarded": payload.get("discarded")}
-
-    def _save_list_exclusion(self, payload: dict) -> dict:
-        content_hashes = payload.get("hashes")
-        if isinstance(content_hashes, list):
-            known = {record.content_hash for record in self._results.load_all()}
-            if any(content_hash not in known for content_hash in content_hashes):
-                raise InvalidSelection("找不到這張截圖")
-        self._selection_store.set_list_exclusion(content_hashes, payload.get("excluded"))
-        return {"hashes": content_hashes, "excluded": payload.get("excluded")}
 
     def _find_record(self, content_hash: object):
         return next((r for r in self._results.load_all() if r.content_hash == content_hash), None)

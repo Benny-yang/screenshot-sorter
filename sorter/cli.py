@@ -11,7 +11,7 @@ from sorter.pipeline import (
     SortRequest,
     build_report,
     discard_articles_by_topic,
-    move_deletable,
+    move_discarded,
     run_sort,
 )
 from sorter.result_store import ResultStore
@@ -31,7 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--move-deletable",
         action="store_true",
-        help=f"不辨識，把要刪除的截圖（含網頁上的勾選）搬到輸出資料夾的「{DELETE_DIR_NAME}」（不會真的刪除）",
+        help=f"不辨識，把網頁上按了「刪除」的截圖搬到輸出資料夾的「{DELETE_DIR_NAME}」（不會真的刪除）",
     )
     parser.add_argument(
         "--classify-articles",
@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="不辨識圖片，用已抓到的標題與摘要把「文章／知識」再分成食譜、理財等子分類；股票與對話紀錄直接刪除",
     )
     parser.add_argument(
-        "--serve", action="store_true", help="開啟本機網頁，可勾選要保留／刪除的項目（存進資料庫）"
+        "--serve", action="store_true", help="開啟本機網頁，可按「刪除」挑出不要的截圖（存進資料庫）"
     )
     parser.add_argument("--port", type=_positive_int, default=8765, help="--serve 使用的連接埠")
     return parser
@@ -54,8 +54,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.serve:
         return _serve(args)
     if args.move_deletable:
-        moved = move_deletable(args.out)
-        print(f"已把 {len(moved)} 張可刪除的截圖搬到 {args.out / DELETE_DIR_NAME}，確認後再自行刪除。")
+        moved = move_discarded(args.out)
+        print(f"已把 {len(moved)} 張刪除的截圖搬到 {args.out / DELETE_DIR_NAME}，確認後再自行刪除。")
     try:
         if is_sorting:
             _sort(args)
@@ -99,7 +99,7 @@ def _serve(args: argparse.Namespace) -> int:
     report_path = build_report(args.out)
     server = create_server(args.out, args.port, RESULTS_FILE_NAME)
     print(f"已開啟：http://localhost:{args.port}/{report_path.name}")
-    print("勾選的項目會存在", args.out / "selections.db", "；按 Ctrl+C 結束。")
+    print("按了刪除的截圖會記在", args.out / "selections.db", "；按 Ctrl+C 結束。")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

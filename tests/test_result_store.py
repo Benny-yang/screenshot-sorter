@@ -65,6 +65,15 @@ class ResultStoreTest(unittest.TestCase):
         self.assertEqual([r.content_hash for r in records], ["h2"])
         self.assertEqual(store.processed_hashes(), {"h2"})
 
+    def test_old_lines_with_delete_verdict_still_load(self):
+        self.path.parent.mkdir(parents=True)
+        line = ('{"content_hash": "h1", "file_name": "a.png", "source_path": "/a.png", "captured_on": "2024-01-01", '
+                '"category": "book", "fields": {"title": "x"}, "is_confident": true, "error": "", '
+                '"is_deletable": true, "delete_reason": "已記到清單"}')
+        self.path.write_text(line + "\n", encoding="utf-8")
+
+        self.assertEqual([r.content_hash for r in ResultStore(self.path).load_all()], ["h1"])
+
     def test_truncated_last_line_from_crash_is_ignored(self):
         store = ResultStore(self.path)
         store.append(make_record("h1"))

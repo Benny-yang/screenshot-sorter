@@ -39,10 +39,10 @@ class CliTest(unittest.TestCase):
         self.assertEqual(exit_code, 1)
         self.assertIn("連不到", stderr.getvalue())
 
-    def test_move_deletable_runs_without_model(self):
+    def test_move_discarded_runs_without_model(self):
         output = self.root / "out"
         with mock.patch.object(cli, "OllamaVisionClient") as client_class, \
-                mock.patch.object(cli, "move_deletable", return_value=[]) as mover:
+                mock.patch.object(cli, "move_discarded", return_value=[]) as mover:
             with contextlib.redirect_stdout(io.StringIO()):
                 exit_code = cli.main([str(self.root), "--out", str(output), "--move-deletable"])
 

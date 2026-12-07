@@ -27,8 +27,6 @@
   #filters button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:var(--card); }
   #filters button.review { color:var(--warn); border-color:var(--warn); }
   #filters button.review[aria-pressed="true"] { background:var(--warn); color:#fff; }
-  #filters button.trash { color:var(--trash); border-color:var(--trash); }
-  #filters button.trash[aria-pressed="true"] { background:var(--trash); color:#fff; }
   #filters button.discarded { color:var(--muted); border-style:dashed; }
   #filters button.discarded[aria-pressed="true"] { background:var(--muted); color:#fff; }
   #filters button:disabled { opacity:.4; cursor:default; }
@@ -40,7 +38,9 @@
   main { padding:22px 28px 60px; }
   .tabs button[hidden] { display:none; }
   #guide { display:none; width:100%; border:0; background:var(--card); border-radius:10px; }
-  #grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:20px; }
+  #grid { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:20px; }
+  @media (max-width:1100px) { #grid { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+  @media (max-width:700px) { #grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
   .card { position:relative; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 1px 0 rgba(43,38,34,.04); transition:opacity .25s, transform .2s, box-shadow .2s; }
   .card:hover { transform:translateY(-3px); box-shadow:0 12px 24px rgba(80,60,40,.12); }
   .card.is-leaving { opacity:0; transform:scale(.96); }
@@ -50,34 +50,21 @@
   .discard.restore { color:var(--restore); border-color:rgba(79,107,74,.4); }
   .discard.restore:hover { background:var(--restore); border-color:var(--restore); color:#fff; }
   .discard:disabled { cursor:not-allowed; opacity:.5; }
-  .thumb-button { display:block; width:100%; aspect-ratio:3/4; overflow:hidden; padding:0; border:0; background:var(--chip); cursor:zoom-in; }
+  .thumb-button { display:block; width:100%; aspect-ratio:4/5; overflow:hidden; padding:0; border:0; background:var(--chip); cursor:zoom-in; }
   .thumb-button img { display:block; width:100%; height:100%; object-fit:cover; object-position:top; transition:opacity .2s; }
-  .body { padding:12px 14px 50px; display:flex; flex-direction:column; gap:6px; }
+  .body { padding:10px 14px 46px; display:flex; flex-direction:column; gap:6px; }
   .meta { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:11.5px; color:var(--muted); }
   .meta > span:last-child { flex:none; white-space:nowrap; }
   .tag { color:var(--accent); font-weight:600; letter-spacing:.06em; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .flag { color:var(--warn); font-size:11.5px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .flag.trash { color:var(--trash); }
   dl { margin:0; font-size:14px; }
   dt { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   dd { margin:0; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:12.5px; line-height:1.5; color:var(--muted); }
   dd:first-of-type { font-size:15px; font-weight:600; line-height:1.45; color:var(--ink); margin-bottom:2px; }
   dd:nth-of-type(n+3) { display:none; }
   .empty-value { color:#b0aea8; }
-  .delete-choice { display:flex; align-items:center; gap:6px; margin-top:4px; padding-top:8px; border-top:1px dashed var(--line); font-size:12.5px; cursor:pointer; }
-  .delete-choice input { width:16px; height:16px; margin:0; accent-color:var(--trash); cursor:pointer; }
-  .delete-choice input:disabled { cursor:not-allowed; }
-  .delete-choice .source { color:var(--muted); font-size:11.5px; }
-  .list-toggle { align-self:flex-start; border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:999px; padding:2px 9px; font-size:11.5px; font-family:inherit; cursor:pointer; }
-  .list-toggle:hover { color:var(--ink); border-color:var(--muted); }
-  .list-toggle:disabled { cursor:not-allowed; opacity:.5; }
   .store-link { align-self:flex-start; white-space:nowrap; display:inline-block; font-size:12px; color:var(--accent); text-decoration:none; border:1px solid rgba(192,87,58,.45); border-radius:999px; padding:2px 10px; }
   .store-link:hover { background:var(--accent); color:#fff; }
-  .entry-text .store-link { margin-left:6px; padding:0 6px; font-size:12px; }
-  .list-card li .remove { flex:none; border:0; background:none; color:#b0aea8; font-size:16px; line-height:1; padding:0 2px; cursor:pointer; }
-  .list-card li .remove:hover { color:var(--trash); }
-  .card.is-doomed .thumb-button img { opacity:.5; }
-  .card.is-doomed .delete-choice { color:var(--trash); font-weight:600; }
   #toast { position:fixed; right:20px; bottom:20px; z-index:10; background:var(--ink); color:#fff; padding:8px 16px; border-radius:8px; font-size:14px; box-shadow:0 2px 8px rgba(0,0,0,.2); opacity:0; transform:translateY(8px); transition:opacity .2s, transform .2s; pointer-events:none; }
   #toast.is-visible { opacity:1; transform:none; }
   #toast.has-action { pointer-events:auto; }
@@ -86,39 +73,8 @@
   #sort-order { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:6px; padding:3px 10px; font-size:14px; cursor:pointer; }
   #grid-status .hint { color:var(--warn); margin-left:8px; }
   #empty { color:var(--muted); text-align:center; padding:40px 0; display:none; }
-  #lists { display:none; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:14px; }
-  .list-card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:18px 20px; }
-  .list-card h2 { margin:0 0 12px; font-size:16px; letter-spacing:.04em; display:flex; justify-content:space-between; align-items:center; }
-  .list-card h2 button { font-size:12px; border:1px solid var(--line); background:var(--bg); border-radius:6px; padding:3px 8px; cursor:pointer; font-weight:normal; }
-  .list-card ol { margin:0; padding-left:22px; display:flex; flex-direction:column; gap:4px; font-size:14px; }
-  .list-card li button { border:0; background:none; padding:0; text-align:left; cursor:pointer; color:var(--ink); font-size:14px; }
-  .list-card li button:hover { color:var(--accent); text-decoration:underline; }
-  .list-card .detail { color:var(--muted); }
-  .list-card .count { color:var(--muted); font-size:12px; margin-left:4px; }
-  .list-card .none { color:var(--muted); font-size:14px; margin:0; }
-  .list-card ol { list-style:none; padding-left:0; }
-  .list-card li { display:flex; align-items:flex-start; gap:8px; }
-  .list-card li input { flex:none; width:16px; height:16px; margin:0; position:relative; top:2px; accent-color:var(--accent); cursor:pointer; }
-  .list-card li input:disabled { cursor:not-allowed; }
-  .list-card li.is-hidden { display:none; }
-  .list-card .entry-text { flex:1; min-width:0; }
-  #list-controls { display:none; flex-wrap:wrap; align-items:center; gap:12px; margin-top:4px; font-size:14px; }
-  #list-controls label { display:flex; align-items:center; gap:6px; cursor:pointer; }
-  #list-controls button { border:1px solid var(--line); background:var(--card); border-radius:6px; padding:4px 10px; cursor:pointer; font-size:14px; }
-  #list-controls .hint { color:var(--warn); }
-  #list-controls .count { color:var(--muted); }
   dialog.overlay { border:0; padding:0; margin:0; width:100vw; height:100vh; max-width:none; max-height:none; background:transparent; }
   dialog.overlay[open] { display:flex; align-items:center; justify-content:center; }
-  #entry-viewer::backdrop { background:rgba(20,20,20,.6); }
-  #entry-viewer .panel { position:relative; border-radius:12px; padding:20px 22px 22px; width:min(900px, 94vw); max-height:90vh; overflow:auto; background:var(--card); }
-  #entry-viewer h3 { margin:0 40px 4px 0; font-size:18px; }
-  #entry-viewer .entry-detail { margin:0 0 14px; color:var(--muted); font-size:14px; }
-  #entry-viewer .close { position:absolute; top:12px; right:14px; border:0; background:var(--bg); width:34px; height:34px; border-radius:50%; font-size:20px; cursor:pointer; }
-  .entry-thumbs { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
-  .entry-thumbs figure { margin:0; }
-  .entry-thumbs button { display:block; width:100%; padding:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#ddd; cursor:zoom-in; }
-  .entry-thumbs img { display:block; width:100%; height:auto; }
-  .entry-thumbs figcaption { font-size:12px; color:var(--muted); margin-top:4px; text-align:center; }
   #viewer::backdrop { background:rgba(20,20,20,.82); }
   #viewer .viewer-body { display:flex; flex-direction:column; align-items:center; gap:8px; }
   #viewer img { max-width:92vw; max-height:86vh; object-fit:contain; border-radius:6px; background:#fff; }
@@ -132,41 +88,25 @@
     <h1>截圖整理<small id="total"></small></h1>
     <div class="tabs" role="tablist">
       <button id="tab-grid" role="tab" aria-selected="true">截圖</button>
-      <button id="tab-lists" role="tab" aria-selected="false">清單</button>
       <button id="tab-books" role="tab" aria-selected="false" hidden>書籍</button>
       <button id="tab-music" role="tab" aria-selected="false" hidden>音樂</button>
     </div>
     <button type="button" id="collapse-toggle" aria-controls="header-controls"></button>
   </div>
   <div id="header-controls">
-  <div id="list-controls">
-    <label><input type="checkbox" id="only-selected"> 只看已勾選</label>
-    <button type="button" id="copy-selected">複製已勾選</button>
-    <span class="count" id="selected-count"></span>
-    <span class="hint" id="serve-hint"></span>
-  </div>
   <div id="grid-controls">
     <input id="search" type="search" placeholder="搜尋店名、書名、歌名……" aria-label="搜尋">
     <div id="filters" role="toolbar" aria-label="分類篩選"></div>
     <div id="topic-filters" role="toolbar" aria-label="文章主題" hidden></div>
-    <div id="grid-status"><button type="button" id="sort-order"></button><span id="doomed-count"></span><span class="hint" id="grid-serve-hint"></span></div>
+    <div id="grid-status"><button type="button" id="sort-order"></button><span id="discard-count"></span><span class="hint" id="grid-serve-hint"></span></div>
   </div>
   </div>
 </header>
 <main>
   <div id="grid"></div>
   <p id="empty">沒有符合的截圖</p>
-  <div id="lists"></div>
   <iframe id="guide" title="書籍與音樂推薦"></iframe>
 </main>
-<dialog id="entry-viewer" class="overlay" aria-labelledby="entry-title">
-  <div class="panel">
-    <button class="close" aria-label="關閉">×</button>
-    <h3 id="entry-title"></h3>
-    <p class="entry-detail"></p>
-    <div class="entry-thumbs"></div>
-  </div>
-</dialog>
 <dialog id="viewer" class="overlay" aria-label="原圖">
   <button class="close" aria-label="關閉">×</button>
   <div class="viewer-body"><img alt=""><div class="caption"></div></div>
@@ -177,7 +117,6 @@
 (function () {
   const data = JSON.parse(document.getElementById("sorter-data").textContent);
   const grid = document.getElementById("grid");
-  const lists = document.getElementById("lists");
   const filters = document.getElementById("filters");
   const searchBox = document.getElementById("search");
   const emptyNote = document.getElementById("empty");
@@ -186,46 +125,15 @@
   const viewer = document.getElementById("viewer");
   const viewerImage = viewer.querySelector("img");
   const viewerCaption = viewer.querySelector(".caption");
-  const entryViewer = document.getElementById("entry-viewer");
-  const entryThumbs = entryViewer.querySelector(".entry-thumbs");
   const isServed = location.protocol === "http:" || location.protocol === "https:";
-  const listControls = document.getElementById("list-controls");
-  const onlySelectedBox = document.getElementById("only-selected");
-  const selectedKeys = new Set();
-  const deletionChoices = new Map();
-  const excludedHashes = new Set();
   const discardedHashes = new Set();
   const filterPredicates = new Map();
-  // hash → the list entry it was filed under, before any removals
-  const listEntryByHash = new Map();
-  data.lists.forEach(function (nameList) {
-    nameList.entries.forEach(function (entry) {
-      entry.hashes.forEach(function (hash) { listEntryByHash.set(hash, { list: nameList, entry: entry }); });
-    });
-  });
-
-  // The name lists without the screenshots the user took out of the list or discarded;
-  // entries left with none disappear.
-  function isShownInLists(hash) { return !excludedHashes.has(hash) && !discardedHashes.has(hash); }
-
-  function currentLists() {
-    return data.lists.map(function (nameList) {
-      const entries = nameList.entries.map(function (entry) {
-        const hashes = entry.hashes.filter(isShownInLists);
-        return Object.assign({}, entry, { hashes: hashes });
-      }).filter(function (entry) { return entry.hashes.length > 0; });
-      return Object.assign({}, nameList, { entries: entries });
-    });
-  }
-  function selectionKey(category, nameKey) { return category + "\u0000" + nameKey; }
   if (isServed) {
     // Through the local server the original images come from /original/<hash>.
     data.items.forEach(function (item) { item.original = "/original/" + item.hash; });
   }
-  const itemsByHash = new Map(data.items.map(function (item) { return [item.hash, item]; }));
   const ALL = "__all__";
   const REVIEW = "__review__";
-  const DELETABLE = "__deletable__";
   const DISCARDED = "__discarded__";
   let activeFilter = ALL;
 
@@ -351,13 +259,6 @@
     body.appendChild(list);
     if (item.storeUrl) body.appendChild(storeLink(item.storeUrl, "博客來 →"));
 
-    body.appendChild(deleteCheckbox(item, card));
-    const isOutOfList = excludedHashes.has(item.hash);
-    if (item.isDeletable) {
-      const reason = isOutOfList && listEntryByHash.has(item.hash) ? "已移出清單" : (item.deleteReason || "AI 判斷沒有保留價值");
-      body.appendChild(element("div", "flag trash", "可刪除：" + reason));
-    }
-    if (listEntryByHash.has(item.hash)) body.appendChild(listToggleButton(item, isOutOfList));
     if (item.needsReview) {
       body.appendChild(element("div", "flag", item.error ? "待確認：" + item.error : "待確認：AI 沒把握"));
     }
@@ -375,14 +276,7 @@
 
   function saveDiscard(item, isDiscarded) {
     return saveJson("/api/discards", { hash: item.hash, discarded: isDiscarded }).then(function () {
-      if (isDiscarded) {
-        discardedHashes.add(item.hash);
-        deletionChoices.set(item.hash, true);
-      } else {
-        discardedHashes.delete(item.hash);
-        deletionChoices.delete(item.hash);
-      }
-      renderLists();
+      if (isDiscarded) discardedHashes.add(item.hash); else discardedHashes.delete(item.hash);
     });
   }
 
@@ -393,7 +287,7 @@
       emptyNote.style.display = grid.children.length ? "none" : "block";
     }, 250);
     refreshFilterCounts();
-    updateDoomedCount();
+    updateDiscardCount();
   }
 
   function discardButton(item, card, positionClass) {
@@ -419,84 +313,13 @@
     return button;
   }
 
-  function saveListExclusion(hashes, isExcluded) {
-    return saveJson("/api/list-exclusions", { hashes: hashes, excluded: isExcluded }).then(function () {
-      hashes.forEach(function (hash) {
-        if (isExcluded) excludedHashes.add(hash); else excludedHashes.delete(hash);
-      });
-      renderLists();
-      if (grid.style.display !== "none") render(); else updateDoomedCount();
-    }).catch(function (error) { alert("儲存失敗：" + error.message); });
-  }
-
-  function listToggleButton(item, isOutOfList) {
-    const filed = listEntryByHash.get(item.hash);
-    const button = element("button", "list-toggle",
-      isOutOfList ? "加回「" + filed.list.label + "」清單" : "從清單移除");
-    button.type = "button";
-    button.disabled = !isServed;
-    button.title = isOutOfList ? "" : "這張不是要記的項目（例如廣告），從「" + filed.list.label + "」清單拿掉";
-    button.addEventListener("click", function () { saveListExclusion([item.hash], !isOutOfList); });
-    return button;
-  }
-
-  // Same precedence as sorter/deletion_policy.py: own choice > kept list entry > AI verdict.
-  function hashesKeptByList() {
-    const kept = new Set();
-    currentLists().forEach(function (nameList) {
-      nameList.entries.forEach(function (entry) {
-        if (selectedKeys.has(selectionKey(nameList.code, entry.key))) {
-          entry.hashes.forEach(function (hash) { kept.add(hash); });
-        }
-      });
-    });
-    return kept;
-  }
-
-  function deletionState(item, keptHashes) {
-    if (deletionChoices.has(item.hash)) return { isDoomed: deletionChoices.get(item.hash), source: "自己勾的" };
-    if (keptHashes.has(item.hash)) return { isDoomed: false, source: "清單已勾保留" };
-    return { isDoomed: item.isDeletable, source: "AI 判斷" };
-  }
-
-  function paintDeletion(card, label, state) {
-    label.querySelector("input").checked = state.isDoomed;
-    label.querySelector(".source").textContent = "（" + state.source + "）";
-    card.classList.toggle("is-doomed", state.isDoomed);
-  }
-
-  function deleteCheckbox(item, card) {
-    const label = element("label", "delete-choice");
-    const box = element("input");
-    box.type = "checkbox";
-    box.disabled = !isServed;
-    label.appendChild(box);
-    label.appendChild(element("span", "", "刪除"));
-    label.appendChild(element("span", "source"));
-    box.addEventListener("change", function () {
-      const isDoomed = box.checked;
-      saveJson("/api/deletions", { hash: item.hash, deletable: isDoomed }).then(function () {
-        deletionChoices.set(item.hash, isDoomed);
-        paintDeletion(card, label, deletionState(item, hashesKeptByList()));
-        updateDoomedCount();
-      }).catch(function (error) {
-        box.checked = !isDoomed;
-        alert("儲存失敗：" + error.message);
-      });
-    });
-    paintDeletion(card, label, deletionState(item, hashesKeptByList()));
-    return label;
-  }
-
-  function updateDoomedCount() {
-    const keptHashes = hashesKeptByList();
-    const doomed = data.items.filter(function (item) { return deletionState(item, keptHashes).isDoomed; });
-    document.getElementById("doomed-count").textContent =
-      "目前勾選刪除 " + doomed.length + " 張（執行搬移時會照這個）";
+  function updateDiscardCount() {
+    const count = data.items.filter(function (item) { return discardedHashes.has(item.hash); }).length;
+    document.getElementById("discard-count").textContent = "已刪除 " + count + " 張（執行搬移時會搬到待刪除）";
   }
 
   function searchableText(item) {
-    return [item.categoryLabel, topicLabelByCode.get(item.topic) || "", item.fileName, item.deleteReason]
+    return [item.categoryLabel, topicLabelByCode.get(item.topic) || "", item.fileName]
       .concat(item.fields.map(function (pair) { return pair[1]; }))
       .join(" ").toLowerCase();
   }
@@ -550,24 +373,21 @@
     refreshTopicFilters();
     grid.replaceChildren.apply(grid, visible.map(buildCard));
     emptyNote.style.display = visible.length ? "none" : "block";
-    updateDoomedCount();
+    updateDiscardCount();
   }
 
   // The books/music guide is a separate hand-written page; its tabs map to the page's own sections.
   const GUIDE_SECTION_BY_TAB = { books: "books", music: "music" };
-  const TAB_NAMES = ["grid", "lists", "books", "music"];
+  const TAB_NAMES = ["grid", "books", "music"];
 
   function showTab(tabName) {
     const isGrid = tabName === "grid";
-    const isLists = tabName === "lists";
     const guideSection = GUIDE_SECTION_BY_TAB[tabName];
     TAB_NAMES.forEach(function (name) {
       document.getElementById("tab-" + name).setAttribute("aria-selected", String(name === tabName));
     });
     grid.style.display = isGrid ? "grid" : "none";
     gridControls.style.display = isGrid ? "block" : "none";
-    lists.style.display = isLists ? "grid" : "none";
-    listControls.style.display = isLists ? "flex" : "none";
     guideFrame.style.display = guideSection ? "block" : "none";
     emptyNote.style.display = "none";
     if (isGrid) render();
@@ -583,52 +403,12 @@
     guideFrame.style.height = Math.max(400, window.innerHeight - header.offsetHeight - 32) + "px";
   }
 
-  function openEntryViewer(entry) {
-    document.getElementById("entry-title").textContent = entry.name;
-    const detail = entryViewer.querySelector(".entry-detail");
-    detail.textContent = (entry.detail ? entry.detail + "｜" : "") + entry.hashes.length + " 張截圖";
-    const figures = entry.hashes.map(function (hash) { return itemsByHash.get(hash); })
-      .filter(Boolean)
-      .map(function (item) {
-        const figure = element("figure");
-        figure.appendChild(thumbnailButton(item));
-        figure.appendChild(element("figcaption", "", item.capturedOn));
-        return figure;
-      });
-    entryThumbs.replaceChildren.apply(entryThumbs, figures);
-    entryViewer.showModal();
-  }
-
   // The dialog covers the whole screen; a click that lands outside its content closes it.
   function closeWhenClickingOutside(dialog, content) {
     dialog.addEventListener("click", function (event) {
       if (!content.contains(event.target)) dialog.close();
     });
     dialog.querySelector(".close").addEventListener("click", function () { dialog.close(); });
-  }
-
-  function entryText(entry) {
-    return entry.name + (entry.detail ? "（" + entry.detail + "）" : "");
-  }
-
-  function selectionCheckbox(category, entry, row) {
-    const box = element("input");
-    box.type = "checkbox";
-    box.setAttribute("aria-label", "保留 " + entry.name);
-    box.checked = selectedKeys.has(row.dataset.key);
-    box.disabled = !isServed;
-    box.addEventListener("change", function () {
-      const isSelected = box.checked;
-      saveJson("/api/selections", { category: category, name: entry.name, selected: isSelected }).then(function () {
-        if (isSelected) selectedKeys.add(row.dataset.key); else selectedKeys.delete(row.dataset.key);
-        applyListFilter();
-        updateDoomedCount();
-      }).catch(function (error) {
-        box.checked = !isSelected;
-        alert("儲存失敗：" + error.message);
-      });
-    });
-    return box;
   }
 
   let toastTimer = null;
@@ -675,84 +455,9 @@
 
   function loadSelections() {
     if (!isServed) return Promise.resolve();
-    const paths = ["/api/selections", "/api/deletions", "/api/list-exclusions", "/api/discards"];
-    return Promise.all(paths.map(fetchJson)).then(function (results) {
-      results[0].forEach(function (s) { selectedKeys.add(selectionKey(s.category, s.name_key)); });
-      Object.keys(results[1]).forEach(function (hash) { deletionChoices.set(hash, results[1][hash]); });
-      results[2].forEach(function (hash) { excludedHashes.add(hash); });
-      results[3].forEach(function (hash) { discardedHashes.add(hash); });
+    return fetchJson("/api/discards").then(function (hashes) {
+      hashes.forEach(function (hash) { discardedHashes.add(hash); });
     });
-  }
-
-  function applyListFilter() {
-    const onlySelected = onlySelectedBox.checked;
-    lists.querySelectorAll("li[data-key]").forEach(function (row) {
-      row.classList.toggle("is-hidden", onlySelected && !selectedKeys.has(row.dataset.key));
-    });
-    document.getElementById("selected-count").textContent = "已勾選 " + selectedKeys.size + " 項";
-  }
-
-  function selectedListText() {
-    return currentLists().map(function (nameList) {
-      const picked = nameList.entries.filter(function (entry) {
-        return selectedKeys.has(selectionKey(nameList.code, entry.key));
-      });
-      return picked.length ? "【" + nameList.label + "】\n" + picked.map(entryText).join("\n") : "";
-    }).filter(Boolean).join("\n\n");
-  }
-
-  function removeEntryButton(nameList, entry) {
-    const button = element("button", "remove", "×");
-    button.type = "button";
-    button.title = "從清單移除";
-    button.setAttribute("aria-label", "從清單移除 " + entry.name);
-    button.addEventListener("click", function () {
-      const message = "把「" + entry.name + "」從" + nameList.label + "清單移除？\n（" + entry.hashes.length +
-        " 張截圖，之後可在截圖卡片上加回）";
-      if (confirm(message)) saveListExclusion(entry.hashes, true);
-    });
-    return button;
-  }
-
-  function buildListCard(nameList) {
-    const card = element("section", "list-card");
-    const heading = element("h2", "", nameList.label + "（" + nameList.entries.length + "）");
-    if (nameList.entries.length) {
-      const copyButton = element("button", "", "複製清單");
-      copyButton.addEventListener("click", function () {
-        const text = nameList.entries.map(entryText).join("\n");
-        navigator.clipboard.writeText(text).then(function () {
-          copyButton.textContent = "已複製";
-          setTimeout(function () { copyButton.textContent = "複製清單"; }, 1500);
-        });
-      });
-      heading.appendChild(copyButton);
-    }
-    card.appendChild(heading);
-    if (!nameList.entries.length) {
-      card.appendChild(element("p", "none", "還沒有"));
-      return card;
-    }
-    const orderedList = element("ol");
-    nameList.entries.forEach(function (entry) {
-      const row = element("li");
-      row.dataset.key = selectionKey(nameList.code, entry.key);
-      row.appendChild(selectionCheckbox(nameList.code, entry, row));
-      const nameButton = element("button", "", entry.name);
-      nameButton.type = "button";
-      nameButton.title = "看截圖";
-      nameButton.addEventListener("click", function () { openEntryViewer(entry); });
-      const text = element("span", "entry-text");
-      text.appendChild(nameButton);
-      if (entry.detail) text.appendChild(element("span", "detail", " — " + entry.detail));
-      if (entry.hashes.length > 1) text.appendChild(element("span", "count", "×" + entry.hashes.length));
-      if (entry.storeUrl) text.appendChild(storeLink(entry.storeUrl, "博客來"));
-      row.appendChild(text);
-      if (isServed) row.appendChild(removeEntryButton(nameList, entry));
-      orderedList.appendChild(row);
-    });
-    card.appendChild(orderedList);
-    return card;
   }
 
   data.items.forEach(function (item) { item.searchText = searchableText(item); });
@@ -761,37 +466,18 @@
     addFilterButton(category.code, category.label, function (item) { return item.category === category.code; });
   });
   addFilterButton(REVIEW, "待確認", function (item) { return item.needsReview; }, "review");
-  addFilterButton(DELETABLE, "可刪除", function (item) { return item.isDeletable; }, "trash");
   addFilterButton(DISCARDED, "已刪除", null, "discarded");
   addTopicButton(ALL_TOPICS, "全部文章");
   data.topics.forEach(function (topic) { addTopicButton(topic.code, topic.label); });
-  function renderLists() {
-    lists.replaceChildren.apply(lists, currentLists().map(buildListCard));
-    applyListFilter();
-  }
   if (!isServed) {
-    const hint = "要勾選請用指令開啟：python -m sorter --out <輸出資料夾> --serve";
-    document.getElementById("serve-hint").textContent = hint;
+    const hint = "要刪除截圖請用指令開啟：python -m sorter --out <輸出資料夾> --serve";
     document.getElementById("grid-serve-hint").textContent = hint;
   }
   loadSelections().catch(function (error) { alert(error.message); }).then(function () {
-    renderLists();
     if (grid.style.display !== "none") render();
   });
-  onlySelectedBox.addEventListener("change", applyListFilter);
-  document.getElementById("copy-selected").addEventListener("click", function () {
-    const text = selectedListText();
-    if (!text) { alert("還沒有勾選任何項目"); return; }
-    navigator.clipboard.writeText(text).then(function () {
-      const button = document.getElementById("copy-selected");
-      button.textContent = "已複製";
-      setTimeout(function () { button.textContent = "複製已勾選"; }, 1500);
-    });
-  });
-
   searchBox.addEventListener("input", render);
   closeWhenClickingOutside(viewer, viewerImage);
-  closeWhenClickingOutside(entryViewer, entryViewer.querySelector(".panel"));
   viewer.addEventListener("close", function () { viewerImage.removeAttribute("src"); });
   viewerImage.addEventListener("error", function () {
     // The original may have been moved or deleted; the saved thumbnail is the next best view.

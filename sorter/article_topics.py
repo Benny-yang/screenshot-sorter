@@ -125,13 +125,9 @@ class TopicStore:
         return content_hash, topic_code
 
 
-def hashes_to_discard(topics: dict[str, str], kept_by_user: set[str]) -> list[str]:
-    """Screenshots whose topic the user discards, except ones the user explicitly chose to keep."""
-    return sorted(
-        content_hash
-        for content_hash, topic_code in topics.items()
-        if topic_code in DISCARDED_TOPIC_CODES and content_hash not in kept_by_user
-    )
+def hashes_to_discard(topics: dict[str, str]) -> list[str]:
+    """Screenshots whose topic the user discards outright."""
+    return sorted(content_hash for content_hash, topic_code in topics.items() if topic_code in DISCARDED_TOPIC_CODES)
 
 
 @dataclass(frozen=True)

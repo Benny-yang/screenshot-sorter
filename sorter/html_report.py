@@ -6,13 +6,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sorter.categories import (
-    CATEGORIES,
-    CATEGORY_BY_CODE,
-    NAMED_CATEGORY_CODES,
-    Category,
-    normalise_name,
-)
+from sorter.categories import CATEGORIES, CATEGORY_BY_CODE
 from sorter.article_topics import DISCARDED_TOPIC_CODES, TOPIC_BY_CODE, TOPICS
 from sorter.result_store import SortedRecord
 
@@ -53,7 +47,6 @@ def render_report(
     payload = {
         "categories": _category_summaries(records),
         "items": items,
-        "lists": build_name_lists(records),
         "guideFile": extras.guide_file_name,
         # Discarded topics get no chip: those screenshots live under 已刪除.
         "topics": [
@@ -85,39 +78,9 @@ def _to_item(record: SortedRecord, thumbnail_dir_name: str) -> dict:
         "fields": [[spec.label, record.fields.get(spec.key, "")] for spec in category.fields],
         "needsReview": bool(record.error) or not record.is_confident,
         "error": record.error,
-        "isDeletable": record.is_deletable,
-        "deleteReason": record.delete_reason,
         "thumbnail": f"{thumbnail_dir_name}/{record.content_hash}.jpg",
         "original": Path(record.source_path).as_uri(),
         "storeUrl": _store_url(category.code, record.fields.get(category.fields[0].key, "")),
-    }
-
-
-def build_name_lists(records: list[SortedRecord]) -> list[dict]:
-    """One list per named category; each name appears once with every screenshot that shows it."""
-    return [_name_list(CATEGORY_BY_CODE[code], records) for code in NAMED_CATEGORY_CODES]
-
-
-def _name_list(category: Category, records: list[SortedRecord]) -> dict:
-    name_key = category.fields[0].key
-    detail_keys = [spec.key for spec in category.fields[1:]]
-    entries: dict[str, dict] = {}
-    for record in records:
-        name = record.fields.get(name_key, "").strip()
-        if record.category != category.code or not name:
-            continue
-        key = normalise_name(name)
-        entry = entries.setdefault(key, {"key": key, "name": name, "detail": "", "hashes": [],
-                                         "storeUrl": _store_url(category.code, name)})
-        entry["hashes"].append(record.content_hash)
-        if not entry["detail"]:
-            entry["detail"] = "／".join(
-                value for key in detail_keys if (value := record.fields.get(key, "").strip())
-            )
-    return {
-        "code": category.code,
-        "label": category.label,
-        "entries": sorted(entries.values(), key=lambda entry: entry["name"]),
     }
 
 

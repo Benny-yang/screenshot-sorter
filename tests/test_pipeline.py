@@ -10,7 +10,7 @@ from sorter.pipeline import (
     SortRequest,
     build_report,
     discard_articles_by_topic,
-    move_deletable,
+    move_discarded,
     run_sort,
 )
 from sorter.result_store import ResultStore
@@ -168,42 +168,28 @@ class RunSortTest(PipelineTestCase):
         self.assertIn("截圖日期：2017-04-12", client.prompts[0])
         self.assertIn("今天日期：2026-12-02", client.prompts[0])
 
-    def test_deletable_verdict_is_stored(self):
-        self.add_image("a.png")
-        reply = json.dumps(
-            {"category": "other", "fields": {"description": "驗證碼"}, "is_confident": True,
-             "is_deletable": True, "delete_reason": "驗證碼已過期"},
-            ensure_ascii=False,
-        )
-
-        self.sort_with(ScriptedVisionClient([reply]))
-
-        record = self.stored_records()[0]
-        self.assertTrue(record.is_deletable)
-        self.assertEqual(record.delete_reason, "驗證碼已過期")
-
-
-DELETABLE_REPLY = json.dumps(
-    {"category": "other", "fields": {"description": "x"}, "is_confident": True,
-     "is_deletable": True, "delete_reason": "誤觸"},
-    ensure_ascii=False,
-)
-
-
 ARTICLE_REPLY = json.dumps(
     {"category": "article", "fields": {"title": "食譜", "source": "", "summary": ""},
-     "is_confident": True, "is_deletable": False, "delete_reason": ""},
+     "is_confident": True},
     ensure_ascii=False,
 )
 
 
-class MoveDeletableTest(PipelineTestCase):
-    def test_only_deletable_screenshots_are_moved_and_records_follow(self):
+class MoveDiscardedTest(PipelineTestCase):
+    def selection_store(self):
+        return SelectionStore(self.output / "selections.db")
+
+    def discard(self, file_name):
+        content_hash = next(r.content_hash for r in self.stored_records() if r.file_name == file_name)
+        self.selection_store().set_discarded(content_hash, True)
+
+    def test_only_discarded_screenshots_are_moved_and_records_follow(self):
         keep = self.add_image("keep.png", "white")
         drop = self.add_image("drop.png", "black")
-        self.sort_with(ScriptedVisionClient([DELETABLE_REPLY, ARTICLE_REPLY]))  # sorted: drop, keep
+        self.sort_with(ScriptedVisionClient([ARTICLE_REPLY, ARTICLE_REPLY]))
+        self.discard("drop.png")
 
-        moved = move_deletable(self.output)
+        moved = move_discarded(self.output)
 
         delete_dir = self.output / "待刪除"
         self.assertEqual(moved, [delete_dir / "drop.png"])
@@ -212,64 +198,37 @@ class MoveDeletableTest(PipelineTestCase):
         paths = {r.file_name: r.source_path for r in self.stored_records()}
         self.assertEqual(paths["drop.png"], str(delete_dir / "drop.png"))
 
+    def test_nothing_is_moved_without_a_manual_delete(self):
+        self.add_image("book.png")
+        self.sort_with(ScriptedVisionClient([BOOK_REPLY]))
+
+        self.assertEqual(move_discarded(self.output), [])
+
     def test_running_twice_does_not_move_again(self):
         self.add_image("drop.png")
-        self.sort_with(ScriptedVisionClient([DELETABLE_REPLY]))
-        move_deletable(self.output)
+        self.sort_with(ScriptedVisionClient([ARTICLE_REPLY]))
+        self.discard("drop.png")
+        move_discarded(self.output)
 
-        self.assertEqual(move_deletable(self.output), [])
+        self.assertEqual(move_discarded(self.output), [])
 
     def test_name_clash_in_delete_folder_gets_suffix(self):
         self.add_image("drop.png")
-        self.sort_with(ScriptedVisionClient([DELETABLE_REPLY]))
+        self.sort_with(ScriptedVisionClient([ARTICLE_REPLY]))
+        self.discard("drop.png")
         (self.output / "待刪除").mkdir(parents=True)
         (self.output / "待刪除" / "drop.png").write_bytes(b"other")
 
-        moved = move_deletable(self.output)
+        self.assertEqual(move_discarded(self.output), [self.output / "待刪除" / "drop_1.png"])
 
-        self.assertEqual(moved, [self.output / "待刪除" / "drop_1.png"])
-
-    def selection_store(self):
-        return SelectionStore(self.output / "selections.db")
-
-    def test_unchecked_deletable_screenshot_is_kept(self):
-        drop = self.add_image("drop.png")
-        self.sort_with(ScriptedVisionClient([DELETABLE_REPLY]))
-        self.selection_store().set_deletion_choice(self.stored_records()[0].content_hash, False)
-
-        self.assertEqual(move_deletable(self.output), [])
-        self.assertTrue(drop.exists())
-
-    def test_checked_screenshot_is_moved_even_if_ai_kept_it(self):
-        self.add_image("keep.png")
+    def test_restored_screenshot_stays(self):
+        keep = self.add_image("keep.png")
         self.sort_with(ScriptedVisionClient([ARTICLE_REPLY]))
-        self.selection_store().set_deletion_choice(self.stored_records()[0].content_hash, True)
+        self.discard("keep.png")
+        self.selection_store().set_discarded(self.stored_records()[0].content_hash, False)
 
-        self.assertEqual(move_deletable(self.output), [self.output / "待刪除" / "keep.png"])
-
-    def test_name_checked_in_list_keeps_its_screenshot(self):
-        book = self.add_image("book.png")
-        self.sort_with(ScriptedVisionClient([BOOK_REPLY]))  # named → deletable automatically
-        self.selection_store().set_selected("book", "原子習慣", True)
-
-        self.assertEqual(move_deletable(self.output), [])
-        self.assertTrue(book.exists())
-
-    def test_discarded_screenshot_is_moved(self):
-        self.add_image("keep.png")
-        self.sort_with(ScriptedVisionClient([ARTICLE_REPLY]))
-        self.selection_store().set_discarded(self.stored_records()[0].content_hash, True)
-
-        self.assertEqual(move_deletable(self.output), [self.output / "待刪除" / "keep.png"])
-
-    def test_screenshot_taken_out_of_list_loses_list_keep(self):
-        self.add_image("book.png")
-        self.sort_with(ScriptedVisionClient([BOOK_REPLY]))
-        store = self.selection_store()
-        store.set_selected("book", "原子習慣", True)
-        store.set_list_exclusion([self.stored_records()[0].content_hash], True)
-
-        self.assertEqual(move_deletable(self.output), [self.output / "待刪除" / "book.png"])
+        self.assertEqual(move_discarded(self.output), [])
+        self.assertTrue(keep.exists())
 
 
 class BuildReportTest(PipelineTestCase):
@@ -306,18 +265,15 @@ class BuildReportTest(PipelineTestCase):
 
 
 class DiscardArticlesByTopicTest(PipelineTestCase):
-    def test_stock_and_chat_are_discarded_except_user_kept_and_already_discarded(self):
+    def test_stock_and_chat_are_discarded_except_already_discarded(self):
         store = SelectionStore(self.output / "selections.db")
-        store.set_deletion_choice("kept", False)
         store.set_discarded("old", True)
 
         discarded = discard_articles_by_topic(
-            self.output, {"s": "stock", "c": "chat", "r": "recipe", "kept": "stock", "old": "stock"})
+            self.output, {"s": "stock", "c": "chat", "r": "recipe", "old": "stock"})
 
         self.assertEqual(discarded, ["c", "s"])
         self.assertEqual(store.discards(), {"c", "s", "old"})
-        self.assertEqual(store.deletion_choices()["s"], True)
-        self.assertEqual(store.deletion_choices()["kept"], False)
 
 
 if __name__ == "__main__":

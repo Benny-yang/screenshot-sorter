@@ -11,7 +11,6 @@ from PIL import UnidentifiedImageError
 
 from sorter.article_topics import TOPICS_FILE_NAME, TopicStore, hashes_to_discard
 from sorter.categories import build_prompt
-from sorter.deletion_policy import hashes_kept_by_list, should_delete
 from sorter.html_report import ReportExtras, render_report
 from sorter.image_tools import make_thumbnail, prepare_for_model
 from sorter.result_parser import (
@@ -96,8 +95,6 @@ def recognise_image(image: ImageFile, client: VisionClient, today: date) -> Sort
         fields=recognition.fields,
         is_confident=recognition.is_confident,
         error=recognition.error,
-        is_deletable=recognition.is_deletable,
-        delete_reason=recognition.delete_reason,
     )
 
 
@@ -117,32 +114,26 @@ def build_report(output_dir: Path) -> Path:
 
 
 def discard_articles_by_topic(output_dir: Path, topics: dict[str, str]) -> list[str]:
-    """Record the user's 刪除 for stock and chat articles, unless the user chose to keep one."""
+    """Record the user's 刪除 for stock and chat articles classified in this run."""
     selections = SelectionStore(output_dir / DATABASE_FILE_NAME)
-    kept_by_user = {h for h, is_deletable in selections.deletion_choices().items() if not is_deletable}
     already_discarded = selections.discards()
-    targets = [h for h in hashes_to_discard(topics, kept_by_user) if h not in already_discarded]
+    targets = [h for h in hashes_to_discard(topics) if h not in already_discarded]
     for content_hash in targets:
         selections.set_discarded(content_hash, True)
     return targets
 
 
-def move_deletable(output_dir: Path) -> list[Path]:
-    """Move screenshots marked for deletion into <output>/待刪除 for a final manual check.
-
-    The user's checks on the report page (saved in selections.db) win over the automatic verdict.
-    """
+def move_discarded(output_dir: Path) -> list[Path]:
+    """Move the screenshots the user deleted on the report page into <output>/待刪除 for a final check."""
     store = ResultStore(output_dir / RESULTS_FILE_NAME)
     records = store.load_all()
     selections = SelectionStore(output_dir / DATABASE_FILE_NAME)
-    choices = selections.deletion_choices()
-    kept_hashes = hashes_kept_by_list(records, selections.list_all(), selections.list_exclusions())
+    discarded = selections.discards()
     delete_dir = output_dir / DELETE_DIR_NAME
     moved: list[Path] = []
     for record in records:
         source = Path(record.source_path)
-        is_doomed = should_delete(record, choices, kept_hashes)
-        if not is_doomed or not source.exists() or source.parent == delete_dir:
+        if record.content_hash not in discarded or not source.exists() or source.parent == delete_dir:
             continue
         delete_dir.mkdir(parents=True, exist_ok=True)
         destination = _free_destination(delete_dir / source.name)
@@ -191,8 +182,6 @@ def _unique_by_hash(images) -> list[ImageFile]:
 def _describe(record: SortedRecord) -> str:
     if record.error:
         return f"待確認（{record.error}）"
-    if record.is_deletable:
-        return f"可刪除（{record.delete_reason}）"
     main_value = next((value for value in record.fields.values() if value), "")
     confidence = "" if record.is_confident else "，不確定"
     return f"{record.category}：{main_value}{confidence}"

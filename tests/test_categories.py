@@ -23,7 +23,7 @@ class BuildResponseSchemaTest(unittest.TestCase):
         for option in build_response_schema()["anyOf"]:
             self.assertEqual(
                 set(option["required"]),
-                {"category", "fields", "is_confident", "is_deletable", "delete_reason"},
+                {"category", "fields", "is_confident"},
             )
 
 
@@ -53,22 +53,16 @@ class BuildPromptTest(unittest.TestCase):
         self.assertIn("依截圖的主角分類", prompt)
         self.assertIn("介紹一本書就是 book", prompt)
 
-    def test_prompt_leaves_named_deletion_to_the_program(self):
-        prompt = build_prompt(captured_on=date(2017, 4, 12), today=date(2026, 12, 2))
-
-        self.assertIn("由程式決定是否可刪除", prompt)
-
     def test_prompt_includes_capture_and_today_dates(self):
         prompt = build_prompt(captured_on=date(2017, 4, 12), today=date(2026, 12, 2))
 
         self.assertIn("截圖日期：2017-04-12", prompt)
         self.assertIn("今天日期：2026-12-02", prompt)
 
-    def test_prompt_explains_deletable_rules(self):
+    def test_prompt_no_longer_asks_for_a_delete_verdict(self):
         prompt = build_prompt(captured_on=date(2017, 4, 12), today=date(2026, 12, 2))
 
-        for phrase in ("驗證碼", "不知所云", "對話紀錄", "社群留言", "梗圖", "盤勢", "delete_reason"):
-            self.assertIn(phrase, prompt)
+        self.assertNotIn("is_deletable", prompt)
 
 
 if __name__ == "__main__":

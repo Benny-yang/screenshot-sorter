@@ -68,10 +68,10 @@ class PromptAndParseTest(unittest.TestCase):
 
 
 class HashesToDiscardTest(unittest.TestCase):
-    def test_stock_and_chat_are_discarded_unless_user_kept_them(self):
-        topics = {"s": "stock", "c": "chat", "r": "recipe", "kept": "stock"}
+    def test_stock_and_chat_are_discarded(self):
+        topics = {"s": "stock", "c": "chat", "r": "recipe"}
 
-        self.assertEqual(hashes_to_discard(topics, kept_by_user={"kept"}), ["c", "s"])
+        self.assertEqual(hashes_to_discard(topics), ["c", "s"])
 
 
 class TopicStoreTest(unittest.TestCase):

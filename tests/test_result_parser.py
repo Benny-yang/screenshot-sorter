@@ -52,49 +52,13 @@ class ParseModelResponseTest(unittest.TestCase):
 
         self.assertFalse(parse_model_response(raw).is_confident)
 
-    def test_deletable_keeps_reason(self):
-        raw = model_json(category="other", is_deletable=True, delete_reason=" 驗證碼已過期 ")
-
-        recognition = parse_model_response(raw)
-
-        self.assertTrue(recognition.is_deletable)
-        self.assertEqual(recognition.delete_reason, "驗證碼已過期")
-
-    def test_reason_is_dropped_when_not_deletable(self):
-        raw = model_json(is_deletable=False, delete_reason="不該出現")
-
-        recognition = parse_model_response(raw)
-
-        self.assertFalse(recognition.is_deletable)
-        self.assertEqual(recognition.delete_reason, "")
-
-    def test_named_screenshot_is_deletable_once_listed(self):
-        raw = model_json(category="book", fields={"title": "原子習慣"}, is_deletable=False)
-
-        recognition = parse_model_response(raw)
-
-        self.assertTrue(recognition.is_deletable)
-        self.assertEqual(recognition.delete_reason, "已記到「書」清單")
-
-    def test_named_screenshot_without_name_is_kept_for_review(self):
-        raw = model_json(category="restaurant", fields={"name": "", "location": "信義區"},
-                         is_deletable=True, delete_reason="x")
-
-        recognition = parse_model_response(raw)
-
-        self.assertFalse(recognition.is_deletable)
-        self.assertEqual(recognition.delete_reason, "")
-
     def test_unknown_response_keys_are_ignored(self):
-        raw = model_json(category="other", fields={"description": "x"}, video_codes="ABC-123")
+        raw = model_json(category="other", fields={"description": "x"}, video_codes="ABC-123", is_deletable=True, delete_reason="舊版欄位")
 
         recognition = parse_model_response(raw)
 
         self.assertEqual(recognition.category, "other")
         self.assertEqual(recognition.fields, {"description": "x"})
-
-    def test_missing_deletable_means_keep(self):
-        self.assertFalse(parse_model_response(model_json()).is_deletable)
 
     def test_unknown_category_is_rejected(self):
         with self.assertRaises(InvalidModelResponse):
